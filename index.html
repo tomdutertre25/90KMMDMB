@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>90km Mont-Blanc — Stratégie</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-annotation/3.0.1/chartjs-plugin-annotation.min.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #EFEFEF; color: #2c2c2a; padding: 12px; }
+h1 { font-size: 18px; font-weight: 600; margin-bottom: 3px; }
+.sub { font-size: 12px; color: #5F5E5A; margin-bottom: 14px; }
+.nav { display: flex; gap: 6px; margin-bottom: 16px; overflow-x: auto; padding-bottom: 4px; }
+.nav::-webkit-scrollbar { display: none; }
+.btn { padding: 8px 14px; border-radius: 20px; border: 1px solid rgba(0,0,0,0.15); background: #fff; font-size: 12px; cursor: pointer; color: #2c2c2a; font-family: inherit; white-space: nowrap; -webkit-appearance: none; }
+.btn.active { background: #2c2c2a; color: #fff; border-color: #2c2c2a; }
+.section { display: none; }
+.section.active { display: block; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+.stat { background: #fff; border: 0.5px solid rgba(0,0,0,0.1); border-radius: 10px; padding: 10px; }
+.stat .l { font-size: 10px; color: #5F5E5A; margin-bottom: 2px; }
+.stat .v { font-size: 15px; font-weight: 600; }
+.card { background: #fff; border: 0.5px solid rgba(0,0,0,0.1); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+.card h2 { font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+.chart-wrap { position: relative; width: 100%; height: 520px; }
+/* TABLES */
+.tw { overflow-x: auto; -webkit-overflow-scrolling: touch; max-height: 580px; overflow-y: auto; }
+table { border-collapse: collapse; font-size: 11px; white-space: nowrap; width: 100%; }
+th { font-size: 10px; font-weight: 600; color: #5F5E5A; text-align: left; padding: 5px 7px; border-bottom: 1px solid #e8e6e0; position: sticky; top: 0; z-index: 2; }
+td { padding: 5px 7px; border-bottom: 0.5px solid rgba(0,0,0,0.06); vertical-align: middle; }
+tr:hover td { filter: brightness(0.97); }
+.sr td { background: #f1efe8 !important; font-weight: 600; font-size: 10px; color: #5F5E5A; text-transform: uppercase; letter-spacing: 0.05em; }
+.tr td { font-weight: 600; background: #f1efe8 !important; border-top: 1px solid rgba(0,0,0,0.1); }
+/* Ravito assisté */
+.ra td { background: rgba(234,141,0,0.08); }
+.ra td.td-ia   { background: rgba(234,141,0,0.08); border-left: 2px solid rgba(186,117,23,0.3); }
+.ra td.td-ia2  { background: rgba(234,141,0,0.08); }
+.ra td.td-b    { background: rgba(234,141,0,0.08); border-left: 2px solid rgba(24,95,165,0.25); }
+.ra td.td-b2   { background: rgba(234,141,0,0.08); }
+.ra td.td-barr { background: rgba(234,141,0,0.08); border-left: 2px solid rgba(163,45,45,0.2); }
+.ra td.td-est  { background: rgba(234,141,0,0.08); border-left: 2px solid rgba(29,158,117,0.2); }
+/* Input temps réel */
+.time-input { width:62px; padding:3px 5px; border:1px solid rgba(234,141,0,0.4); border-radius:5px; font-size:11px; font-family:inherit; background:rgba(234,141,0,0.06); color:#7A4800; text-align:center; font-weight:600; }
+.time-input:focus { outline:none; border-color:#EA8D00; background:rgba(234,141,0,0.12); }
+.time-input::placeholder { color:rgba(122,72,0,0.4); font-weight:400; }
+/* Badges marge */
+.b { display:inline-block; padding:1px 5px; border-radius:3px; font-size:10px; font-weight:600; }
+.ok   { background:#EAF3DE; color:#27500A; }
+.warn { background:#FAEEDA; color:#633806; }
+.tght { background:#FCEBEB; color:#791F1F; }
+/* Badges ravito */
+.rv  { display:inline-block; padding:1px 5px; border-radius:3px; background:#E1F5EE; color:#085041; font-size:9px; font-weight:600; margin-left:3px; vertical-align:middle; }
+.rva { display:inline-block; padding:1px 5px; border-radius:3px; background:rgba(234,141,0,0.2); color:#7A4800; font-size:9px; font-weight:700; margin-left:3px; vertical-align:middle; }
+/* Groupes colonnes */
+.th-ia  { border-left: 2px solid #BA7517; background: rgba(186,117,23,0.07) !important; color: #854F0B !important; }
+.td-ia  { border-left: 2px solid rgba(186,117,23,0.3); background: rgba(186,117,23,0.04); }
+.td-ia2 { background: rgba(186,117,23,0.04); }
+.dia    { color: #BA7517; font-weight: 600; }
+.th-b   { border-left: 2px solid #185FA5; background: rgba(24,95,165,0.07) !important; color: #0C447C !important; }
+.td-b   { border-left: 2px solid rgba(24,95,165,0.25); background: rgba(24,95,165,0.03); }
+.td-b2  { background: rgba(24,95,165,0.03); }
+.dp     { color: #185FA5; font-weight: 600; }
+.dm     { color: #0C447C; font-weight: 600; }
+.th-barr { border-left: 2px solid #A32D2D; background: rgba(163,45,45,0.07) !important; color: #A32D2D !important; }
+.td-barr { border-left: 2px solid rgba(163,45,45,0.2); background: rgba(163,45,45,0.04); color: #A32D2D; font-weight: 600; }
+.th-est  { border-left: 2px solid #1D9E75; background: rgba(29,158,117,0.07) !important; color: #0F6E56 !important; }
+.td-est  { border-left: 2px solid rgba(29,158,117,0.2); background: rgba(29,158,117,0.04); color: #0F6E56; font-weight: 600; }
+.num  { color: #5F5E5A; }
+/* NUTRITION */
+.gel  { background:#E6F1FB; color:#0C447C; }
+.gelh { background:#EDF4FB; color:#0C447C; }
+.bar  { background:#F5EDD8; color:#5C3A00; }
+.cmp  { background:#EAF3DE; color:#27500A; }
+.gauf { background:#F9EDFA; color:#5A0F6E; }
+.iso  { background:#D8EDF5; color:#0A3D55; }
+.tg   { color:#185FA5; font-weight:600; }
+.tk   { color:#27500A; font-weight:600; }
+/* HORAIRE */
+.hrow { display:flex; align-items:center; gap:8px; padding:4px 0; border-bottom:0.5px solid rgba(0,0,0,0.06); }
+.hl   { font-size:11px; color:#5F5E5A; min-width:75px; font-weight:500; }
+.hbar { flex:1; height:14px; background:#f1efe8; border-radius:3px; overflow:hidden; position:relative; }
+.hfill { height:100%; border-radius:3px; }
+.htgt  { position:absolute; top:0; bottom:0; width:2px; background:#E24B4A; left:76%; }
+.hval  { font-size:10px; color:#5F5E5A; min-width:85px; text-align:right; }
+.legend { display:flex; flex-wrap:wrap; gap:10px; margin-top:10px; font-size:11px; color:#5F5E5A; align-items:center; }
+.legend span { display:flex; align-items:center; gap:4px; }
+.ldot { width:10px; height:10px; border-radius:50%; display:inline-block; }
+.lbar { width:12px; height:5px; border-radius:2px; display:inline-block; }
+.footer { font-size:10px; color:#888780; text-align:center; margin-top:16px; padding-bottom:8px; }
+</style>
+</head>
+<body>
+
+<h1>90km du Mont-Blanc</h1>
+<p class="sub">FCmax 207 bpm · Sortie 7 juin 2026 · Estimé : 23h30 · Barrière : 24h00</p>
+
+<div class="nav">
+  <button class="btn active" onclick="show('course',this)">🏔 Profil &amp; Stratégie</button>
+  <button class="btn" onclick="show('detail',this)">🍫 Détail prises</button>
+  <button class="btn" onclick="show('horaire',this)">⏱ Résumé horaire</button>
+</div>
+
+<!-- ======= SECTION 1 : PROFIL + TABLEAU ======= -->
+<div id="course" class="section active">
+<div class="stats">
+  <div class="stat"><div class="l">Distance</div><div class="v">88,8 km</div></div>
+  <div class="stat"><div class="l">D+ total</div><div class="v">6 137 m</div></div>
+  <div class="stat"><div class="l">D- total</div><div class="v">6 137 m</div></div>
+  <div class="stat"><div class="l">Estimé</div><div class="v">23h30</div></div>
+  <div class="stat"><div class="l">Barrière</div><div class="v">24h00</div></div>
+  <div class="stat"><div class="l">Marge</div><div class="v">+30 min</div></div>
+</div>
+
+<div class="card">
+  <h2>Profil altimétrique</h2>
+  <div class="chart-wrap">
+    <canvas id="profilChart"></canvas>
+  </div>
+  <div class="legend" style="margin-top:10px;">
+    <span><span class="ldot" style="background:#EA8D00;"></span>Ravito assisté</span>
+    <span><span class="ldot" style="background:#1D9E75;"></span>Ravito</span>
+    <span><span class="ldot" style="background:#378ADD;"></span>Montée/descente</span>
+    <span><span class="ldot" style="background:#888780;"></span>Point intermédiaire</span>
+    <span><span style="color:#0F6E56;font-weight:700;">→</span> Estimé</span>
+    <span><span style="color:#A32D2D;font-weight:700;">⏱</span> Barrière</span>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Tableau stratégique</h2>
+  <div class="tw">
+  <table>
+    <thead>
+      <tr>
+        <th rowspan="2" style="min-width:160px;">Point</th>
+        <th rowspan="2">Km</th>
+        <th rowspan="2" style="background:rgba(186,117,23,0.07);color:#854F0B;border-left:2px solid #BA7517;">Km IA</th>
+        <th colspan="2" class="th-ia" style="text-align:center;">Inter-assistance</th>
+        <th colspan="2" class="th-b" style="text-align:center;">Bloc D+/D-</th>
+        <th class="th-barr">Barrière</th>
+        <th class="th-est">Estimé</th>
+        <th rowspan="2" style="background:rgba(234,141,0,0.07);color:#7A4800;border-left:2px solid #EA8D00;">Réel</th>
+      </tr>
+      <tr>
+        <th class="th-ia">D+</th><th style="background:rgba(186,117,23,0.07);color:#854F0B;">D-</th>
+        <th class="th-b">D+↑</th><th style="background:rgba(24,95,165,0.07);color:#0C447C;">D-↓</th>
+        <th class="th-barr"></th>
+        <th class="th-est"></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="sr"><td colspan="10">Phase 1 — Départ prudent</td></tr>
+      <tr><td>Chamonix départ</td><td class="num">0,0</td><td class="num td-ia2">—</td><td class="td-ia">—</td><td class="td-ia2">—</td><td class="td-b">—</td><td class="td-b2">—</td><td class="td-barr">00:00</td><td class="td-est" id="est-depart">00:00</td><td class="num">—</td></tr>
+      <tr><td>Brévent</td><td class="num">10,2</td><td class="num td-ia2">—</td><td class="td-ia">—</td><td class="td-ia2">—</td><td class="dp td-b">1556</td><td class="dm td-b2">122</td><td class="td-barr">02:57</td><td class="td-est" id="est-brevent">02:20</td><td class="num">—</td></tr>
+      <tr><td>Planpraz<span class="rv">ravito</span></td><td class="num">12,7</td><td class="num td-ia2">—</td><td class="td-ia">—</td><td class="td-ia2">—</td><td class="td-b">—</td><td class="td-b2">—</td><td class="td-barr">03:32</td><td class="td-est" id="est-planpraz">03:05</td><td class="num">—</td></tr>
+      <tr><td>Flégère<span class="rv">ravito</span></td><td class="num">18,0</td><td class="num td-ia2">—</td><td class="td-ia">—</td><td class="td-ia2">—</td><td class="td-b">—</td><td class="td-b2">—</td><td class="td-barr">04:30</td><td class="td-est" id="est-flegere">03:55</td><td class="num">—</td></tr>
+      <tr class="sr"><td colspan="10">Phase 2 — Cœur de course</td></tr>
+      <tr><td>Tête aux Vents</td><td class="num">21,7</td><td class="num td-ia2">—</td><td class="td-ia">—</td><td class="td-ia2">—</td><td class="dp td-b">498</td><td class="dm td-b2">845</td><td class="td-barr">05:32</td><td class="td-est" id="est-tete">04:50</td><td class="num">—</td></tr>
+      <tr class="ra"><td>Le Buet<span class="rva">assisté</span></td><td class="num">28,5</td><td class="dia td-ia2">28,5 km</td><td class="dia td-ia">2079</td><td class="dia td-ia2">1771</td><td class="td-b">—</td><td class="td-b2">—</td><td class="td-barr">06:30</td><td class="td-est" id="est-buet">06:10</td><td class="ra" style="border-left:2px solid rgba(234,141,0,0.4);"><input class="time-input" id="reel-buet" type="text" placeholder="HH:MM" maxlength="5" oninput="updateEstimes(this,'buet',370)"></td></tr>
+      <tr><td>Fontaine Froide</td><td class="num">29,9</td><td class="num td-ia2">—</td><td class="td-ia">—</td><td class="td-ia2">—</td><td class="dp td-b">190</td><td class="dm td-b2">804</td><td class="td-barr">07:09</td><td class="td-est" id="est-fontaine">06:40</td><td class="num">—</td></tr>
+      <tr><td>La Villaz (fontaine)</td><td class="num">35,1</td><td class="num td-ia2">—</td><td class="td-ia">—</td><td class="td-ia2">—</td><td class="td-b">—</td><td class="td-b2">—</td><td class="td-barr">08:00</td><td class="td-est" id="est-villaz">07:45</td><td class="num">—</td></tr>
+      <tr class="ra"><td>Emosson<span class="rva">assisté</span></td><td class="num">40,6</td><td class="dia td-ia2">12,1 km</td><td class="dia td-ia">1203</td><td class="dia td-ia2">576</td><td class="dp td-b">1038</td><td class="dm td-b2">576</td><td class="td-barr">10:00</td><td class="td-est" id="est-emosson">09:20</td><td class="ra" style="border-left:2px solid rgba(234,141,0,0.4);"><input class="time-input" id="reel-emosson" type="text" placeholder="HH:MM" maxlength="5" oninput="updateEstimes(this,'emosson',560)"></td></tr>
+      <tr><td>Le Châtelard<span class="rv">ravito</span></td><td class="num">44,7</td><td class="num td-ia2">—</td><td class="td-ia">—</td><td class="td-ia2">—</td><td class="dp td-b">37</td><td class="dm td-b2">856</td><td class="td-barr">11:00</td><td class="td-est" id="est-chatelard">10:20</td><td class="num">—</td></tr>
+      <tr><td>Télésiège Belleplace<span class="rv">ravito</span></td><td class="num">48,4</td><td class="num td-ia2">—</td><td class="td-ia">—</td><td class="td-ia2">—</td><td class="td-b">—</td><td class="td-b2">—</td><td class="td-barr">12:20</td><td class="td-est" id="est-telesiege">11:40</td><td class="num">—</td></tr>
+      <tr><td>Tête de l'Arolette</td><td class="num">52,6</td><td class="num td-ia2">—</td><td class="td-ia">—</td><td class="td-ia2">—</td><td class="dp td-b">1210</td><td class="dm td-b2">47</td><td class="td-barr">13:45</td><td class="td-est" id="est-arolette">13:10</td><td class="num">—</td></tr>
+      <tr class="ra"><td>Le Tour<span class="rva">assisté</span></td><td class="num">60,1</td><td class="dia td-ia2">19,5 km</td><td class="dia td-ia">1363</td><td class="dia td-ia2">1860</td><td class="dp td-b">116</td><td class="dm td-b2">957</td><td class="td-barr">15:15</td><td class="td-est" id="est-tour">14:30</td><td class="ra" style="border-left:2px solid rgba(234,141,0,0.4);"><input class="time-input" id="reel-tour" type="text" placeholder="HH:MM" maxlength="5" oninput="updateEstimes(this,'tour',870)"></td></tr>
+      <tr class="sr"><td colspan="10">Phase 3 — Gestion de la fatigue</td></tr>
+      <tr class="ra"><td>Les Bois<span class="rva">assisté</span></td><td class="num">69,7</td><td class="dia td-ia2">9,6 km</td><td class="dia td-ia">190</td><td class="dia td-ia2">586</td><td class="dp td-b">190</td><td class="dm td-b2">586</td><td class="td-barr">17:15</td><td class="td-est" id="est-bois">16:40</td><td class="ra" style="border-left:2px solid rgba(234,141,0,0.4);"><input class="time-input" id="reel-bois" type="text" placeholder="HH:MM" maxlength="5" oninput="updateEstimes(this,'bois',1000)"></td></tr>
+      <tr><td>Montenvers<span class="rv">ravito</span></td><td class="num">75,2</td><td class="num td-ia2">—</td><td class="td-ia">—</td><td class="td-ia2">—</td><td class="td-b">—</td><td class="td-b2">—</td><td class="td-barr">19:45</td><td class="td-est" id="est-montenvers">19:15</td><td class="num">—</td></tr>
+      <tr><td>Le Signal</td><td class="num">77,0</td><td class="num td-ia2">—</td><td class="td-ia">—</td><td class="td-ia2">—</td><td class="dp td-b">1131</td><td class="dm td-b2">21</td><td class="td-barr">20:53</td><td class="td-est" id="est-signal">20:20</td><td class="num">—</td></tr>
+      <tr><td>Plan de l'Aiguille<span class="rv">ravito</span></td><td class="num">81,2</td><td class="num td-ia2">—</td><td class="td-ia">—</td><td class="td-ia2">—</td><td class="td-b">—</td><td class="td-b2">—</td><td class="td-barr">21:45</td><td class="td-est" id="est-aiguille">21:20</td><td class="num">—</td></tr>
+      <tr class="tr"><td>🏁 Chamonix arrivée</td><td class="num">88,8</td><td class="dia td-ia2">19,1 km</td><td class="dia td-ia">1302</td><td class="dia td-ia2">1344</td><td class="dp td-b">477</td><td class="dm td-b2">1344</td><td class="td-barr">24:00</td><td class="td-est" id="est-arrivee">23:30</td><td class="num">—</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="legend" style="margin-top:10px;">
+    <span><span style="width:12px;height:12px;border-radius:2px;background:rgba(234,141,0,0.15);display:inline-block;border:1px solid rgba(234,141,0,0.4);"></span>Ravito assisté</span>
+    <span><span class="lbar" style="background:#BA7517;"></span>Inter-assistance</span>
+    <span><span class="lbar" style="background:#185FA5;"></span>Bloc D+/D-</span>
+    <span><span class="lbar" style="background:#A32D2D;"></span>Barrière</span>
+    <span><span class="lbar" style="background:#1D9E75;"></span>Estimé (mis à jour auto)</span>
+    <span style="display:flex;align-items:center;gap:4px;"><input class="time-input" style="width:48px;pointer-events:none;" placeholder="HH:MM" readonly> Saisie temps réel</span>
+  </div>
+</div>
+</div>
+
+<!-- ======= SECTION 2 : DETAIL PRISES ======= -->
+<div id="detail" class="section">
+<div class="stats">
+  <div class="stat"><div class="l">Prises</div><div class="v">39</div></div>
+  <div class="stat"><div class="l">Kcal solide</div><div class="v">3 888</div></div>
+  <div class="stat"><div class="l">Glucides</div><div class="v">774g</div></div>
+  <div class="stat"><div class="l">Gel+Coca</div><div class="v">5×</div></div>
+  <div class="stat"><div class="l">Barre datte</div><div class="v">5×</div></div>
+  <div class="stat"><div class="l">Gel hydro P</div><div class="v">8×</div></div>
+  <div class="stat"><div class="l">Gel hydro C</div><div class="v">8×</div></div>
+  <div class="stat"><div class="l">Compote</div><div class="v">10×</div></div>
+  <div class="stat"><div class="l">Gaufre Nak</div><div class="v">5×</div></div>
+</div>
+<div class="card">
+  <h2>Détail des prises solides</h2>
+  <div class="tw">
+  <table>
+    <thead><tr><th>Temps</th><th>Alimentation</th><th>Glucides</th><th>Calories</th></tr></thead>
+    <tbody>
+      <tr><td>T+00:30</td><td><span class="b gel">Gel + Coca</span></td><td class="num">30g</td><td class="num">120</td></tr>
+      <tr><td>T+01:15</td><td><span class="b bar">Barre datte/cacao</span></td><td class="num">28g</td><td class="num">191</td></tr>
+      <tr><td>T+02:00</td><td><span class="b gelh">Gel hydro pêche</span></td><td class="num">24g</td><td class="num">96</td></tr>
+      <tr><td>T+02:45</td><td><span class="b cmp">Compote</span></td><td class="num">10g</td><td class="num">49</td></tr>
+      <tr><td>T+03:15</td><td><span class="b gelh">Gel hydro coca</span></td><td class="num">24g</td><td class="num">96</td></tr>
+      <tr><td>T+04:00</td><td><span class="b gauf">Gaufre Nak caramel</span></td><td class="num">16g</td><td class="num">140</td></tr>
+      <tr><td>T+04:30</td><td><span class="b gelh">Gel hydro pêche</span></td><td class="num">24g</td><td class="num">96</td></tr>
+      <tr><td>T+05:15</td><td><span class="b cmp">Compote</span></td><td class="num">10g</td><td class="num">49</td></tr>
+      <tr><td>T+05:45</td><td><span class="b gel">Gel + Coca</span></td><td class="num">30g</td><td class="num">120</td></tr>
+      <tr><td>T+06:30</td><td><span class="b bar">Barre datte/cacao</span></td><td class="num">28g</td><td class="num">191</td></tr>
+      <tr><td>T+07:00</td><td><span class="b gelh">Gel hydro coca</span></td><td class="num">24g</td><td class="num">96</td></tr>
+      <tr><td>T+07:45</td><td><span class="b cmp">Compote</span></td><td class="num">10g</td><td class="num">49</td></tr>
+      <tr><td>T+08:15</td><td><span class="b gelh">Gel hydro pêche</span></td><td class="num">24g</td><td class="num">96</td></tr>
+      <tr><td>T+09:00</td><td><span class="b gauf">Gaufre Nak caramel</span></td><td class="num">16g</td><td class="num">140</td></tr>
+      <tr><td>T+09:30</td><td><span class="b gelh">Gel hydro coca</span></td><td class="num">24g</td><td class="num">96</td></tr>
+      <tr><td>T+10:15</td><td><span class="b cmp">Compote</span></td><td class="num">10g</td><td class="num">49</td></tr>
+      <tr><td>T+10:45</td><td><span class="b gel">Gel + Coca</span></td><td class="num">30g</td><td class="num">120</td></tr>
+      <tr><td>T+11:30</td><td><span class="b bar">Barre datte/cacao</span></td><td class="num">28g</td><td class="num">191</td></tr>
+      <tr><td>T+12:00</td><td><span class="b gelh">Gel hydro pêche</span></td><td class="num">24g</td><td class="num">96</td></tr>
+      <tr><td>T+12:45</td><td><span class="b cmp">Compote</span></td><td class="num">10g</td><td class="num">49</td></tr>
+      <tr><td>T+13:15</td><td><span class="b gelh">Gel hydro coca</span></td><td class="num">24g</td><td class="num">96</td></tr>
+      <tr><td>T+14:00</td><td><span class="b gauf">Gaufre Nak caramel</span></td><td class="num">16g</td><td class="num">140</td></tr>
+      <tr><td>T+14:30</td><td><span class="b gelh">Gel hydro pêche</span></td><td class="num">24g</td><td class="num">96</td></tr>
+      <tr><td>T+15:15</td><td><span class="b cmp">Compote</span></td><td class="num">10g</td><td class="num">49</td></tr>
+      <tr><td>T+15:45</td><td><span class="b gel">Gel + Coca</span></td><td class="num">30g</td><td class="num">120</td></tr>
+      <tr><td>T+16:30</td><td><span class="b bar">Barre datte/cacao</span></td><td class="num">28g</td><td class="num">191</td></tr>
+      <tr><td>T+17:00</td><td><span class="b gelh">Gel hydro coca</span></td><td class="num">24g</td><td class="num">96</td></tr>
+      <tr><td>T+17:45</td><td><span class="b cmp">Compote</span></td><td class="num">10g</td><td class="num">49</td></tr>
+      <tr><td>T+18:15</td><td><span class="b gelh">Gel hydro pêche</span></td><td class="num">24g</td><td class="num">96</td></tr>
+      <tr><td>T+19:00</td><td><span class="b gauf">Gaufre Nak caramel</span></td><td class="num">16g</td><td class="num">140</td></tr>
+      <tr><td>T+19:30</td><td><span class="b gelh">Gel hydro coca</span></td><td class="num">24g</td><td class="num">96</td></tr>
+      <tr><td>T+20:15</td><td><span class="b cmp">Compote</span></td><td class="num">10g</td><td class="num">49</td></tr>
+      <tr><td>T+20:45</td><td><span class="b gel">Gel + Coca</span></td><td class="num">30g</td><td class="num">120</td></tr>
+      <tr><td>T+21:30</td><td><span class="b bar">Barre datte/cacao</span></td><td class="num">28g</td><td class="num">191</td></tr>
+      <tr><td>T+22:00</td><td><span class="b gelh">Gel hydro pêche</span></td><td class="num">24g</td><td class="num">96</td></tr>
+      <tr><td>T+22:45</td><td><span class="b cmp">Compote</span></td><td class="num">10g</td><td class="num">49</td></tr>
+      <tr><td>T+23:15</td><td><span class="b gelh">Gel hydro coca</span></td><td class="num">24g</td><td class="num">96</td></tr>
+      <tr><td>T+24:00</td><td><span class="b gauf">Gaufre Nak caramel</span></td><td class="num">16g</td><td class="num">140</td></tr>
+      <tr><td>T+24:30</td><td><span class="b gelh">Gel hydro pêche</span></td><td class="num">24g</td><td class="num">96</td></tr>
+      <tr style="font-weight:600;background:#f1efe8;"><td>TOTAL</td><td>39 prises</td><td class="tg">774g</td><td class="tk">3 888</td></tr>
+    </tbody>
+  </table>
+  </div>
+</div>
+</div>
+
+<!-- ======= SECTION 3 : HORAIRE ======= -->
+<div id="horaire" class="section">
+<div class="stats">
+  <div class="stat"><div class="l">Moy. kcal/h</div><div class="v">~320</div></div>
+  <div class="stat"><div class="l">Moy. gluc/h</div><div class="v">~64g</div></div>
+  <div class="stat"><div class="l">Total kcal</div><div class="v">~7 900</div></div>
+  <div class="stat"><div class="l">Total gluc.</div><div class="v">~1 574g</div></div>
+  <div class="stat"><div class="l">ISO continu</div><div class="v">+161/h</div></div>
+  <div class="stat"><div class="l">Dépense est.</div><div class="v">~340/h</div></div>
+</div>
+<div class="card">
+  <h2>Résumé horaire — ISO diffusé en continu (+161 kcal/h, +32g gluc/h)</h2>
+  <div id="hbars"></div>
+  <div class="legend" style="margin-top:10px;">
+    <span><span class="lbar" style="background:#1D9E75;"></span>≥340 kcal/h</span>
+    <span><span class="lbar" style="background:#378ADD;"></span>250–340</span>
+    <span><span class="lbar" style="background:#BA7517;"></span>&lt;250</span>
+    <span><span style="width:2px;height:12px;background:#E24B4A;display:inline-block;"></span>Cible 340</span>
+  </div>
+</div>
+</div>
+
+<div class="footer">90km du Mont-Blanc · 15 juin 2026 · FCmax 207 bpm</div>
+
+<script>
+function show(id, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+  if (id === 'course' && !window.chartBuilt) buildChart();
+}
+
+// Couleurs du tableau
+const C_RAVITO_ASSISTE = '#EA8D00';
+const C_RAVITO         = '#1D9E75';
+const C_BLOC           = '#378ADD';
+const C_INTER          = '#888780';
+const C_BARR           = '#A32D2D';
+const C_EST            = '#0F6E56';
+
+
+// Estimés de base en minutes
+const BASE_EST = {
+  'depart':0,'brevent':140,'planpraz':185,'flegere':235,
+  'tete':290,'buet':370,'fontaine':400,'villaz':465,
+  'emosson':560,'chatelard':620,'telesiege':700,'arolette':790,
+  'tour':870,'bois':1000,'montenvers':1155,'signal':1220,
+  'aiguille':1280,'arrivee':1410
+};
+
+// Ordre des points
+const POINTS_ORDER = ['depart','brevent','planpraz','flegere','tete',
+  'buet','fontaine','villaz','emosson','chatelard','telesiege','arolette',
+  'tour','bois','montenvers','signal','aiguille','arrivee'];
+
+// Ravitos assistés avec leur indice dans POINTS_ORDER
+const ASSISTES = ['buet','emosson','tour','bois'];
+
+function timeToMin(str) {
+  const m = str.match(/^(\d{1,2})[:h](\d{2})$/);
+  if (!m) return null;
+  return parseInt(m[1])*60 + parseInt(m[2]);
+}
+function minToTime(min) {
+  if (min < 0) min = 0;
+  const h = Math.floor(min/60), m = min%60;
+  return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+}
+
+function updateEstimes(input, pointId, baseMin) {
+  // Formater automatiquement HH:MM
+  let v = input.value.replace(/[^0-9]/g,'');
+  if (v.length > 2) v = v.slice(0,2)+':'+v.slice(2,4);
+  if (input.value !== v && !input.value.includes(':')) input.value = v;
+
+  // Calculer le décalage depuis ce point assisté
+  const real = timeToMin(input.value);
+  if (!real) {
+    // Valeur invalide : reset tous les estimés à leur valeur de base
+    recalcAll();
+    return;
+  }
+
+  const delta = real - baseMin; // différence en minutes (+ = retard, - = avance)
+
+  // Trouver le dernier assisté saisi avant ce point
+  // On applique le décalage à tous les points APRÈS ce ravito assisté
+  const idx = POINTS_ORDER.indexOf(pointId);
+  POINTS_ORDER.forEach((pt, i) => {
+    const el = document.getElementById('est-'+pt);
+    if (!el) return;
+    if (i > idx) {
+      el.textContent = minToTime(BASE_EST[pt] + delta);
+    } else if (i === idx) {
+      el.textContent = minToTime(real);
+    }
+  });
+}
+
+function recalcAll() {
+  // Trouver le dernier assisté valide saisi
+  let lastDelta = 0;
+  let lastIdx = -1;
+  ASSISTES.forEach(pt => {
+    const inp = document.getElementById('reel-'+pt);
+    if (!inp) return;
+    const real = timeToMin(inp.value);
+    if (real !== null) {
+      const idx = POINTS_ORDER.indexOf(pt);
+      if (idx > lastIdx) {
+        lastIdx = idx;
+        lastDelta = real - BASE_EST[pt];
+      }
+    }
+  });
+  POINTS_ORDER.forEach((pt, i) => {
+    const el = document.getElementById('est-'+pt);
+    if (!el) return;
+    if (i > lastIdx) {
+      el.textContent = minToTime(BASE_EST[pt] + lastDelta);
+    } else {
+      // Vérifier si ce point a une saisie réelle
+      const inp = document.getElementById('reel-'+pt);
+      if (inp) {
+        const real = timeToMin(inp.value);
+        el.textContent = real !== null ? minToTime(real) : minToTime(BASE_EST[pt]);
+      } else {
+        el.textContent = minToTime(BASE_EST[pt]);
+      }
+    }
+  });
+}
+
+function buildChart() {
+  window.chartBuilt = true;
+  const pts = [
+    {km:0,    dplus:0,    alt:1035, label:'Chamonix',           time:'00:00', barr:'00:00', type:'start'},
+    {km:10.2, dplus:1556, alt:2471, label:'Brévent',            time:'02:20', barr:'02:57', type:'bloc',   note:'↑1556 ↓122'},
+    {km:12.7, dplus:1601, alt:2016, label:'Planpraz',           time:'03:05', barr:'03:32', type:'ravito'},
+    {km:18.0, dplus:1741, alt:1904, label:'Flégère',            time:'03:55', barr:'04:30', type:'ravito'},
+    {km:21.7, dplus:2054, alt:2120, label:'Tête aux Vents',     time:'04:50', barr:'05:32', type:'bloc',   note:'↑498 ↓845'},
+    {km:28.5, dplus:2079, alt:1347, label:'Le Buet',            time:'06:10', barr:'06:30', type:'assiste'},
+    {km:29.9, dplus:2244, alt:2200, label:'Fontaine Froide',    time:'06:40', barr:'07:09', type:'bloc',   note:'↑190 ↓804'},
+    {km:35.1, dplus:2526, alt:1651, label:'La Villaz',          time:'07:45', barr:'08:00', type:'inter'},
+    {km:40.6, dplus:3282, alt:1970, label:'Emosson',            time:'09:20', barr:'10:00', type:'assiste', note:'↑1038 ↓576'},
+    {km:44.7, dplus:3319, alt:1316, label:'Le Châtelard',       time:'10:20', barr:'11:00', type:'ravito',  note:'↑37 ↓856'},
+    {km:48.4, dplus:3857, alt:1470, label:'Télésiège',          time:'11:40', barr:'12:20', type:'ravito'},
+    {km:52.6, dplus:4529, alt:2333, label:"Tête de l'Arolette", time:'13:10', barr:'13:45', type:'bloc',   note:'↑1210 ↓47'},
+    {km:60.1, dplus:4645, alt:1148, label:'Le Tour',            time:'14:30', barr:'15:15', type:'assiste', note:'↑116 ↓957'},
+    {km:69.7, dplus:4835, alt:1082, label:'Les Bois',           time:'16:40', barr:'17:15', type:'assiste', note:'↑190 ↓586'},
+    {km:75.2, dplus:5660, alt:1913, label:'Montenvers',         time:'19:15', barr:'19:45', type:'ravito'},
+    {km:77.0, dplus:5966, alt:2191, label:'Le Signal',          time:'20:20', barr:'20:53', type:'bloc',   note:'↑1131 ↓21'},
+    {km:81.2, dplus:6127, alt:2317, label:"Plan de l'Aiguille", time:'21:20', barr:'21:45', type:'ravito'},
+    {km:88.8, dplus:6137, alt:1035, label:'Arrivée',            time:'23:30', barr:'24:00', type:'start',  note:'↑477 ↓1344'},
+  ];
+
+  const isDark = matchMedia('(prefers-color-scheme: dark)').matches;
+  const textColor = isDark ? '#B4B2A9' : '#5F5E5A';
+  const gridColor = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)';
+  const fillColor = isDark ? 'rgba(55,138,221,0.12)' : 'rgba(55,138,221,0.08)';
+
+  const pointColors = pts.map(p => {
+    if (p.type === 'assiste') return C_RAVITO_ASSISTE;
+    if (p.type === 'ravito')  return C_RAVITO;
+    if (p.type === 'bloc')    return C_BLOC;
+    return '#888780';
+  });
+  const pointSizes = pts.map(p => p.type === 'inter' ? 4 : 7);
+
+  const abovePts = [10.2, 21.7, 29.9, 40.6, 52.6, 77.0, 81.2];
+  const annotations = {};
+
+  pts.forEach((p, i) => {
+    const above = abovePts.includes(p.km);
+    const yDir  = above ? -1 : 1;
+
+    // Couleur label selon type
+    const lc = p.type === 'assiste' ? C_RAVITO_ASSISTE
+              : p.type === 'ravito'  ? C_RAVITO
+              : p.type === 'bloc'    ? C_BLOC
+              : textColor;
+
+    annotations['label_'+i] = {
+      type:'label', xValue:p.km, yValue:p.alt,
+      yAdjust: yDir*22, content: p.label,
+      font:{size:10, weight:'600'}, color: lc, textAlign:'center'
+    };
+    annotations['time_'+i] = {
+      type:'label', xValue:p.km, yValue:p.alt,
+      yAdjust: yDir*34, content: '→ '+p.time,
+      font:{size:9}, color: C_EST, textAlign:'center'
+    };
+    annotations['barr_'+i] = {
+      type:'label', xValue:p.km, yValue:p.alt,
+      yAdjust: yDir*44, content: '⏱ '+p.barr,
+      font:{size:9}, color: C_BARR, textAlign:'center'
+    };
+    if (p.note) {
+      annotations['note_'+i] = {
+        type:'label', xValue:p.km, yValue:p.alt,
+        yAdjust: yDir*56, content: p.note,
+        font:{size:9}, color: C_BLOC, textAlign:'center'
+      };
+    }
+  });
+
+  new Chart(document.getElementById('profilChart'), {
+    type: 'line',
+    data: {
+      labels: pts.map(p => p.km),
+      datasets: [{
+        data: pts.map(p => p.alt),
+        borderColor: '#378ADD', borderWidth: 2,
+        pointBackgroundColor: pointColors, pointBorderColor: pointColors,
+        pointRadius: pointSizes, pointHoverRadius: 8,
+        fill: true, backgroundColor: fillColor, tension: 0.3
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      layout: { padding: { top: 65, bottom: 10, left: 10, right: 20 } },
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: {
+          title: items => pts[items[0].dataIndex].label,
+          label: item => {
+            const p = pts[item.dataIndex];
+            const lines = [`Altitude : ${p.alt} m`, `Km : ${p.km} — D+ cumulé : ${p.dplus.toLocaleString()} m`, `Estimé : ${p.time}`, `Barrière : ${p.barr}`];
+            if (p.note) lines.push(p.note);
+            return lines;
+          }
+        }},
+        annotation: { annotations }
+      },
+      scales: {
+        x: {
+          type: 'linear', min: 0, max: 90,
+          ticks: { color: textColor, font: { size: 10 }, stepSize: 10,
+            callback: val => { const p = pts.find(p => p.km === val); return p ? [val+' km', '+'+p.dplus.toLocaleString()+' m'] : val+' km'; }
+          },
+          grid: { color: gridColor }
+        },
+        y: {
+          min: 800, max: 2700,
+          title: { display: true, text: 'Altitude (m)', color: textColor, font: { size: 11 } },
+          ticks: { color: textColor, font: { size: 10 }, callback: v => v+' m', stepSize: 200 },
+          grid: { color: gridColor }
+        }
+      }
+    }
+  });
+}
+
+// HORAIRE
+(function() {
+  const data = [
+    {h:'H00→H01', al:'Gel + Coca',                gs:30, ks:120},
+    {h:'H01→H02', al:'Barre datte/cacao',          gs:28, ks:191},
+    {h:'H02→H03', al:'Gel hydro pêche + Compote',  gs:34, ks:145},
+    {h:'H03→H04', al:'Gel hydro coca',             gs:24, ks:96},
+    {h:'H04→H05', al:'Gaufre Nak + Gel hydro pêche', gs:40, ks:236},
+    {h:'H05→H06', al:'Compote + Gel + Coca',       gs:40, ks:169},
+    {h:'H06→H07', al:'Barre datte/cacao',          gs:28, ks:191},
+    {h:'H07→H08', al:'Gel hydro coca + Compote',   gs:34, ks:145},
+    {h:'H08→H09', al:'Gel hydro pêche',            gs:24, ks:96},
+    {h:'H09→H10', al:'Gaufre Nak + Gel hydro coca', gs:40, ks:236},
+    {h:'H10→H11', al:'Compote + Gel + Coca',       gs:40, ks:169},
+    {h:'H11→H12', al:'Barre datte/cacao',          gs:28, ks:191},
+    {h:'H12→H13', al:'Gel hydro pêche + Compote',  gs:34, ks:145},
+    {h:'H13→H14', al:'Gel hydro coca',             gs:24, ks:96},
+    {h:'H14→H15', al:'Gaufre Nak + Gel hydro pêche', gs:40, ks:236},
+    {h:'H15→H16', al:'Compote + Gel + Coca',       gs:40, ks:169},
+    {h:'H16→H17', al:'Barre datte + Gel hydro coca', gs:52, ks:287},
+    {h:'H17→H18', al:'Compote',                    gs:10, ks:49},
+    {h:'H18→H19', al:'Gel hydro pêche',            gs:24, ks:96},
+    {h:'H19→H20', al:'Gaufre Nak + Gel hydro coca', gs:40, ks:236},
+    {h:'H20→H21', al:'Compote + Gel + Coca',       gs:40, ks:169},
+    {h:'H21→H22', al:'Barre datte/cacao',          gs:28, ks:191},
+    {h:'H22→H23', al:'Gel hydro pêche + Compote',  gs:34, ks:145},
+    {h:'H23→H24', al:'Gel hydro coca',             gs:24, ks:96},
+    {h:'H24→H25', al:'Gaufre Nak + Gel hydro pêche', gs:40, ks:236},
+  ];
+  let html = '';
+  data.forEach(d => {
+    const tk = d.ks + 161, tg = d.gs + 32;
+    const pct = Math.min(tk / 450 * 100, 100);
+    const col = tk >= 340 ? '#1D9E75' : tk >= 250 ? '#378ADD' : '#BA7517';
+    html += `<div class="hrow">
+      <div class="hl">${d.h}</div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:10px;color:#5F5E5A;margin-bottom:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${d.al} + <span style="color:#0A3D55;">ISO</span></div>
+        <div class="hbar"><div class="hfill" style="width:${pct}%;background:${col};"></div><div class="htgt"></div></div>
+      </div>
+      <div class="hval"><span style="color:#185FA5;font-weight:600;">${tg}g</span> · <span style="color:#27500A;font-weight:600;">${tk} kcal</span></div>
+    </div>`;
+  });
+  document.getElementById('hbars').innerHTML = html;
+})();
+
+window.addEventListener('load', () => buildChart());
+</script>
+</body>
+</html>
